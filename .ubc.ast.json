@@ -432,6 +432,9 @@
                     },
                     {
                       "$ref": "#/definitions/DisjunctionExpressionFragment"
+                    },
+                    {
+                      "$ref": "#/definitions/ScalarExpressionFragment"
                     }
                   ]
                 }
@@ -487,6 +490,9 @@
         },
         {
           "$ref": "#/definitions/VariableExpressionFragment"
+        },
+        {
+          "$ref": "#/definitions/ScalarExpressionFragment"
         }
       ],
       "discriminator": {
@@ -494,9 +500,84 @@
         "mapping": {
           "ConditionExpressionFragment": "#/definitions/ConditionExpressionFragment",
           "DisjunctionExpressionFragment": "#/definitions/DisjunctionExpressionFragment",
-          "VariableExpressionFragment": "#/definitions/VariableExpressionFragment"
+          "VariableExpressionFragment": "#/definitions/VariableExpressionFragment",
+          "ScalarExpressionFragment": "#/definitions/ScalarExpressionFragment"
         }
       }
+    },
+    "ScalarExpressionNode": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/BaseExpressionFragment"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Operator": {
+              "enum": [
+                "value",
+                "positive",
+                "negative",
+                "!",
+                "+",
+                "-",
+                "*",
+                "/",
+                "%",
+                "&",
+                "<<",
+                "<<<",
+                ">>",
+                ">>>",
+                "==",
+                "!=",
+                "<",
+                "<=",
+                ">",
+                ">=",
+                "&&",
+                "||"
+              ]
+            },
+            "Value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "Operands": {
+              "type": "array",
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/definitions/ScalarExpressionNode"
+              }
+            }
+          },
+          "required": [
+            "Operator",
+            "Value",
+            "Operands"
+          ]
+        }
+      ]
+    },
+    "ScalarExpressionFragment": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/ScalarExpressionNode"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "ScalarExpressionFragment"
+            }
+          },
+          "required": [
+            "$type"
+          ]
+        }
+      ]
     }
   }
 }
