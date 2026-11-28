@@ -551,7 +551,8 @@
                 "pre--",
                 "post++",
                 "post--",
-                "^"
+                "^",
+                "call"
               ]
             },
             "Value": {
@@ -562,7 +563,7 @@
             },
             "Operands": {
               "type": "array",
-              "maxItems": 2,
+              "maxItems": 512,
               "items": {
                 "$ref": "#/definitions/ScalarExpressionNode"
               }
@@ -572,6 +573,21 @@
             "Operator",
             "Value",
             "Operands"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": { "Operator": { "const": "call" } }
+              },
+              "then": {
+                "properties": {
+                  "Value": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+                }
+              },
+              "else": {
+                "properties": { "Operands": { "maxItems": 2 } }
+              }
+            }
           ]
         }
       ]
