@@ -347,6 +347,9 @@
         },
         "Variables": {
           "$ref": "#/definitions/SyntaxExpression"
+        },
+        "Expression": {
+          "$ref": "#/definitions/ScalarExpressionNode"
         }
       },
       "required": [
@@ -536,7 +539,13 @@
                 ">",
                 ">=",
                 "&&",
-                "||"
+                "||",
+                "=",
+                "pre++",
+                "pre--",
+                "post++",
+                "post--",
+                "^"
               ]
             },
             "Value": {
