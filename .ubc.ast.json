@@ -306,22 +306,22 @@
           ],
           "properties": {
             "Type": {
-              "type": "integer",
+              "type": "integer"
             },
             "CustomID": {
               "type": [
                 "string",
                 "null"
-              ],
+              ]
             },
             "Modifiers": {
-              "type": "integer",
+              "type": "integer"
             },
             "IsNullable": {
-              "type": "boolean",
+              "type": "boolean"
             },
             "IsArray": {
-              "type": "boolean",
+              "type": "boolean"
             }
           },
           "required": [
@@ -408,6 +408,43 @@
         }
       ]
     },
+    "DisjunctionExpressionFragment": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/BaseExpressionFragment"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "DisjunctionExpressionFragment"
+            },
+            "Alternatives": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/definitions/ConditionExpressionFragment"
+                    },
+                    {
+                      "$ref": "#/definitions/DisjunctionExpressionFragment"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "required": [
+            "$type",
+            "Alternatives"
+          ]
+        }
+      ]
+    },
     "VariableExpressionFragment": {
       "allOf": [
         {
@@ -446,6 +483,9 @@
           "$ref": "#/definitions/ConditionExpressionFragment"
         },
         {
+          "$ref": "#/definitions/DisjunctionExpressionFragment"
+        },
+        {
           "$ref": "#/definitions/VariableExpressionFragment"
         }
       ],
@@ -453,6 +493,7 @@
         "propertyName": "$type",
         "mapping": {
           "ConditionExpressionFragment": "#/definitions/ConditionExpressionFragment",
+          "DisjunctionExpressionFragment": "#/definitions/DisjunctionExpressionFragment",
           "VariableExpressionFragment": "#/definitions/VariableExpressionFragment"
         }
       }
