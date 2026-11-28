@@ -98,6 +98,14 @@ resolution. Nested targets use verified relative control ordinals.
 For the managed scalar/control reference, IF/WHILE charge the attempted
 condition-consuming instruction; a false branch skips the unexecuted body
 and its exit marker. An executed ELSE transfers past its matching END.
+SWITCH consumes the selector and charges once, dispatching directly to the
+first matching BRANCH body (full 64-bit equality), the contextual DEFAULT
+body, or past SWITCH END if neither exists. Case labels and contextual
+DEFAULT are dispatch metadata and consume no fuel. An executed BRANCH END
+charges once and transfers past the owning SWITCH END; an executed DEFAULT
+body reaches and charges SWITCH END normally. BREAK exits its selected
+SWITCH without executing the skipped END. DEFAULT outside a directly
+enclosing SWITCH is an ordinary attempted instruction pushing one.
 A contracted BLOCK canonicalizes inputs on its own instruction and the result
 on normal END or the BREAK targeting that block. BREAK applies the result
 conversion as part of its attempt (no additional END fuel); checked failure
