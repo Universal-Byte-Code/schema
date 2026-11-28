@@ -106,8 +106,14 @@ charges once and transfers past the owning SWITCH END; an executed DEFAULT
 body reaches and charges SWITCH END normally. BREAK exits its selected
 SWITCH without executing the skipped END. DEFAULT outside a directly
 enclosing SWITCH is an ordinary attempted instruction pushing one.
-A contracted BLOCK canonicalizes inputs on its own instruction and the result
-on normal END or the BREAK targeting that block. BREAK applies the result
+A result-only BLOCK (mode 1) canonicalizes its scalar result on normal END;
+it has no protected input window and is not a BREAK target. A contracted
+BLOCK (mode 2) canonicalizes inputs on its own instruction and the result
+on normal END or the BREAK targeting that block. The protected floor is
+preserved by all evaluation-stack operations, including extended stack
+reads; CLEAR is forbidden within the contract. A checked conversion tests
+the original complete cell pattern against the canonical pattern; failure
+is a trap rather than a truncating conversion. BREAK applies the result
 conversion as part of its attempt (no additional END fuel); checked failure
 is attributed semantically to that attempted instruction, even if a native
 backend shares an END guard. Local CALL consumes its argument cells in
