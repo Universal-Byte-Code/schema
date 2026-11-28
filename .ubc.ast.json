@@ -350,6 +350,12 @@
         },
         "Expression": {
           "$ref": "#/definitions/ScalarExpressionNode"
+        },
+        "ArgumentExpressions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ScalarExpressionNode"
+          }
         }
       },
       "required": [
