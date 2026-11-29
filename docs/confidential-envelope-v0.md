@@ -1,0 +1,87 @@
+# UBCE confidential object envelope v0 (experimental)
+
+UBCE is a non-executable envelope carrying opaque confidential object bytes.
+The reference implementation is a symmetric envelope primitive fed by
+external KEM contributions; it is not an ML-KEM implementation, TPM
+attestation, a publisher signature or an execution admission boundary.
+Suite 1 is experimental, pending cryptographic review and independent vectors.
+
+## Wire format
+
+Integers are unsigned little endian. Byte arrays have the exact lengths
+shown; no optional fields or trailing bytes. The header is 2312 bytes.
+
+| Offset | Bytes | Field |
+|---:|---:|---|
+| 0 | 4 | ASCII UBCE |
+| 4 | 4 | version 0 |
+| 8 | 4 | suite 1 |
+| 12 | 32 | expected context digest |
+| 44 | 32 | device recipient key ID |
+| 76 | 32 | authorizing recipient key ID |
+| 108 | 1088 | device ML-KEM-768 encapsulation |
+| 1196 | 1088 | authorizing ML-KEM-768 encapsulation |
+| 2284 | 12 | key wrap nonce |
+| 2296 | 12 | content nonce |
+| 2308 | 4 | plaintext/ciphertext length L (1..16777216) |
+| 2312 | 32 | encrypted content key |
+| 2344 | 16 | key wrap GCM tag |
+| 2360 | L | content ciphertext |
+| 2360+L | 16 | content GCM tag |
+
+Context digest is supplied by an independently trusted context. The
+eventual canonical context must bind complete entity identity, interface,
+content format/version and required protection policy. That encoding is
+not defined here. Key IDs are externally pinned 32-byte identities and must
+differ. The future provider contract must define their derivation from
+authenticated public key identity and role. No identity is inferred from a
+display name. Equal encapsulations and equal contributions are rejected;
+these checks alone do not prove independent key ownership or hardware.
+
+## Symmetric construction
+
+Let H be the exact header bytes. The sender obtains two independent
+32-byte ML-KEM-768 shared secrets, S_device and S_authority. The reference
+API accepts these bytes from the caller; caller owns and erases them.
+
+    wrap_key = HKDF-SHA256(
+        IKM  = S_device || S_authority,
+        salt = SHA256(H),
+        info = ASCII "UBYTEC-UBCE-DUAL-WRAP-V0",
+        L    = 32)
+
+Generate a fresh random 32-byte content key and two random 12-byte nonces
+using a CSPRNG for each seal operation. AES-256-GCM with a 16-byte tag
+encrypts the content key under wrap_key with the wrap nonce and H as AAD.
+AES-256-GCM under the content key encrypts the payload with the content
+nonce and H as AAD. These are separate keys and purposes. Re-encrypting
+the same semantic object does not produce deterministic ciphertext.
+The exact artifact digest is SHA256(all envelope bytes), not the semantic
+identity. There is no publicly embedded plaintext digest.
+
+This fixed-order HKDF construction is a candidate dual-contribution
+combiner, not a formally validated robust multi-KEM construction. The
+caller must provide independent, correctly generated KEM outputs. No
+adversarial-provider or chosen-key security claim is made.
+
+## Open
+
+Before invoking any decapsulation provider, snapshot the bounded input,
+compare its full SHA-256 against an independently authenticated expected
+digest, and validate header/version/suite, exact lengths, expected context
+and ordered key IDs. An envelope must not authenticate its own digest.
+Only then request the two contributions for their exact encapsulations.
+Authenticate the key wrap before decrypting and authenticating the content.
+Never return plaintext on tag failure. Temporary secret buffers are cleared
+on normal and exceptional paths on a best-effort basis. The returned
+plaintext is owned by the trusted caller, which must erase it after use.
+Managed memory and OS copies are not guaranteed confidential.
+
+No callback proves a TPM policy, attestation or independent authorization.
+Do not use synthetic secrets outside tests. A future provider layer must
+establish these properties independently and reject unsupported hardware
+without fallback. The envelope is opaque to ordinary UBCM readers.
+Do not treat successful decryption as proof of bytecode validity or
+authorization to execute. UBCE currently accepts opaque bytes, not a
+validated UBCO object; protected decode, relocation, verification,
+reencryption and lifetime policy remain separate work.
