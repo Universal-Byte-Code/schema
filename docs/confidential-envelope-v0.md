@@ -85,3 +85,45 @@ Do not treat successful decryption as proof of bytecode validity or
 authorization to execute. UBCE currently accepts opaque bytes, not a
 validated UBCO object; protected decode, relocation, verification,
 reencryption and lifetime policy remain separate work.
+
+## Provider facade and policy binding
+
+The reference provider facade uses exact 1184-byte raw ML-KEM-768 public
+keys. An authenticated key is selected by the host; the length check is
+not full ML-KEM public key validation. Its key identity is
+
+    SHA256(ASCII "UBYTEC-UBCE-MLKEM768-KEY-V0" || 00 || raw_public_key)
+
+The role is not part of this key identity, so the same key cannot be
+presented as two independent recipients simply by changing its role.
+Ordered roles are bound separately. The facade derives the UBCE context
+digest as
+
+    SHA256(ASCII "UBYTEC-UBCE-POLICY-V0" || 00 ||
+           entity_context_digest[32] || profile:u32le ||
+           device_key_id[32] || authority_key_id[32])
+
+The entity context digest remains an independently supplied pin; its
+canonical encoding is pending. Profile values are 1 SoftwareDual,
+2 TpmDual, 3 AttestedTpmDual. Unknown profiles are rejected. The reference
+facade does not prove TPM backing or verify attestation.
+
+The sender interface provides public-key encapsulation only. The receiver
+interface performs decapsulation with a request identifying role, profile,
+recipient key, policy digest, and exact expected envelope digest. The
+trusted host authorization callback receives that request and the selected
+provider instance. Both operations must be authorized before either
+decapsulation is called, after the primitive validates the artifact pin
+and exact context. False or exceptional authorization fails closed.
+No alternative provider or lower policy is selected on failure. The host
+must establish independent key custody, hardware and attestation facts,
+session binding and key usage rights; accepting a provider's own claim
+is insufficient. The authorization callback is a trust boundary, not
+evidence by itself. Actual provider enforcement and revocation are pending.
+
+Encapsulation outputs and decapsulation secrets transfer ownership of new
+buffers to the facade. It clears shared secret arrays on success and
+failure, including failure of the second encapsulation. Public key and
+digest accessors return copies. The host is responsible for protecting
+other provider/OS copies and the returned plaintext. Test doubles exercise
+these contracts but are not real ML-KEM implementations.
