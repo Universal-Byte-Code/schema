@@ -625,3 +625,47 @@ strings, aggregates, or constant pools. Directory opening still
 reveals the catalog and signatures. Envelope sizes remain visible;
 no padding or side-channel guarantees are claimed. Managed copies
 are not guaranteed to be physically erased.
+
+## File-backed UBCP source
+
+ConfidentialPartitionCodec.OpenFile(path, expectedDigest) opens a
+caller-owned disposable ConfidentialFilePartitionSource. The wire
+format and artifact identity are unchanged. Opening requires a
+seekable local file of bounded length and independently trusted
+artifact digest. It scans every ciphertext envelope once using
+bounded scratch space (64 KiB chunks), validates public framing and
+recipient separation using its header, and computes the existing
+artifact commitment from the frame hashes. No provider or
+decapsulation is invoked. Retain the manifest, source pin, verified
+artifact digest, and each directory/body frame's offset, length and
+SHA-256 digest; do not retain ciphertext bodies from the initial scan.
+
+The closed ConfidentialPartitionSource hierarchy permits the existing
+immutable memory package and verified file source to share supervisor
+and codec operations. No arbitrary guest-provided digest or source
+implementation is accepted. Subsequent frame reads are serialized on
+the retained file handle, bounded to the previously verified length
+and offset, and checked against the authenticated frame hash before
+the bytes can reach the envelope opener. Changes to file length or
+selected frame content fail closed. The file is opened read-only
+with read sharing; this is not a guarantee against noncooperating
+filesystem writers. The verification of each owned frame is required
+even on platforms with stronger file sharing restrictions. Cached
+metadata and hashes represent the authenticated snapshot, not a new
+claim about all current on-disk bytes. Disposal invalidates reads.
+
+The supervisor opens the directory once per invocation and passes
+its authenticated digest to the resident-body admission path. Lazy
+execution reads a body only at an authorized residence admission,
+and reopens it after the last activation retires; no directory
+ciphertext reread is needed per body. Eager selection may still read
+multiple selected bodies. The reference decoder retains complete
+selected envelopes during opening; the cryptographic layer does not
+provide incremental AEAD plaintext release. OS page-cache residency
+and managed ciphertext copies are not controlled by this API.
+
+Initial opening is a complete sequential verification scan, not
+constant-time random-access authentication. Remote range access
+without a full scan requires a separately authenticated frame index
+or commitment tree. Streaming encoding and physical memory isolation
+remain separate work.
