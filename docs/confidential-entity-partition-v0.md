@@ -473,3 +473,61 @@ This is not physical TPM validation, attestation, a hardware-backed
 lease implementation, or evidence that a particular TPM supports the
 required deployment policy. Strong anti-rollback is conditional on the
 trusted physical transport, immutable enrollment and reset protection.
+
+## Canonical partition package transport (UBCP v0)
+
+UBCP is a non-executable distribution container, not a UBCM image.
+The bounded reference codec encodes a partition with the following
+little-endian framing:
+
+    magic "UBCP" (4 bytes)
+    version u32le = 0
+    source mixed artifact pin (32 bytes)
+    manifest length u32le; manifest bytes
+    directory envelope length u32le; UBCE directory bytes
+    protected body count u32le
+    repeated, strictly increasing protected slot:
+      slot u32le
+      body envelope length u32le; UBCE body bytes
+
+No trailing bytes, padding, optional fields or alternate encodings.
+Maximum package size 64 MiB; maximum manifest size 16 MiB.
+Each UBCE frame is bounded by the existing UBCE header and tag overhead
+plus its 16 MiB payload limit. Frames must be nonempty. The manifest
+retains UBYTEC-UBCG-MANIFEST-V0 framing: 2 through 4096 slots, a flag of
+0 and 32-byte clear body digest or flag of 1 for protected, followed by
+the public entries in strictly increasing slot order. There must be
+both clear and protected slots. Each clear slot must have a public
+entry. Canonical public interfaces (bounded to 32 KiB per frame) have
+unique UUIDs and names and common authority/module/version.
+The body list must cover exactly the manifest's protected slots.
+
+Every UBCE frame is checked for version zero, suite one, exact
+length framing, distinct device/authority IDs and distinct KEM
+ciphertexts. Authority IDs must be unique across directory and all
+bodies, and disjoint from the set of device IDs. These are structural
+checks only, not authenticated key provenance or proof of decryption.
+
+Decode owns a copy of the bounded input and requires an independently
+trusted 32-byte partition artifact digest. The existing
+UBYTEC-PARTITIONED-ARTIFACT-V0 commitment is unchanged; it covers
+the source pin, manifest and directory hashes, and sorted protected
+slot/envelope hashes. The canonical transport bytes are not themselves
+the artifact identity. Decode checks the commitment before returning
+a package and never calls a provider. Re-encoding a valid decoded
+package yields the exact canonical bytes.
+
+Authorized directory admission also compares the authenticated
+catalog to the public manifest: count, protected slot flags, exact
+public interface bytes, and the SHA-256 of each clear function's
+canonical instruction encoding in the verified directory template.
+This check applies to in-memory and decoded packages and precedes
+body opening. Import alone does not verify private metadata, AEAD,
+extension linkage or executable semantics, grant authority, or prove
+publisher authenticity. Those remain separate steps using the existing
+directory/body verification and invocation supervisor. The caller must
+authenticate the expected digest out of band.
+
+This is a bounded in-memory codec. Streaming/range I/O, independent
+per-entity table contexts, direct partitioned source compilation,
+signature distribution and compressed package transport are not added.
