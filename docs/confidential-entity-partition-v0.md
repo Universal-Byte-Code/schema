@@ -716,3 +716,34 @@ Existing single-root RecordLazy/ReplayLazy receipts remain supported.
 Multi-root receipt binding, transcript replay, physical isolation,
 parallel cryptographic opening and multi-tenant authority separation
 are not provided by this reference.
+
+## Ordered multi-context replay
+
+RecordBatchLazy and ReplayBatchLazy reuse the same multi-context
+admission engine, with distinct trusted-host ConfidentialBatchReplayReceipt
+objects. The configuration commitment is SHA-256 of the ASCII domain
+UBYTEC-CONFIDENTIAL-BATCH-REPLAY-V0 followed by NUL, the root count
+(u32le), and each root's existing 32-byte single-invocation configuration
+commitment in admission order. Each root commitment binds its own
+grants, root permission, artifact, extension link, persistent checkpoint,
+initial revocations and execution limits. Root order is significant;
+grant enumeration order within a root is not. Never union grants.
+
+The preparation mode is intentionally excluded. The receipt binds the
+admitted journal and SHA-256 of the version-local JSON representation
+of the normalized coordinator snapshot and ordered results, under the
+domain UBYTEC-CONFIDENTIAL-BATCH-OUTCOME-V0. Replay requires freshly
+issued independent capabilities and current provider authorization,
+rejects configuration mismatches before directory admission, and
+requires identical journal and normalized semantic outcome. The same
+one-shot token and fail-closed batch rules apply. Single-root receipts
+remain unchanged. No portable or durable receipt authentication format
+is specified.
+
+Regression coverage compares serial and parallel outcome commitments,
+journals, provider request order, and cross-mode replay. The
+same-round final-residence test uses an already admitted protected root
+and a delayed clear root, with NewResidences effective before their
+contending turns. Retirement-first denies a later prepared call before
+reopening; call-first reuses the live residence. Admission order is
+semantically significant, independent of worker arrival order.
