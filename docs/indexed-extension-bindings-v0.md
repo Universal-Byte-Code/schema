@@ -69,3 +69,37 @@ admission. ExecutableDigestV2 includes the exact critical section header and
 payload (see `instruction-identity-v0.md`). Code relocation and rebuilding
 instruction boundaries, function ranges, provenance and control metadata
 are separate from table persistence and must occur before final verification.
+
+## Structured relocation and layout (draft)
+
+A relocatable input consists of ordered function instruction lists. Fixed ISA
+instructions retain their typed canonical encoding. Extension references
+carry either (package key, local opcode path) or a previous effective opcode
+path with an explicitly supplied previous binding context. Operand bytes
+must already be framed by the applicable operand contract; an opaque operand
+array is not evidence of validity. A function must not mix local-layout and
+previous-effective-layout coordinates.
+
+For previous-effective references, resolve the old path to package and local
+identity, require the same registry snapshot and package manifest identity,
+and resolve that identity in the target context. An explicitly absolute
+reference must retain both its effective path and identity; otherwise reject.
+A local reference resolves directly in the target context. Never search or
+replace opcode byte patterns inside operands.
+
+Re-encode instructions in order, recording for each ordinal its old and new
+function-relative byte offset and length. Recompute contiguous old and new
+function ranges. Only actual instruction starts translate to another
+instruction start; exclusive ends and operand bytes are not occurrences.
+Local-layout offsets are conceptual input positions, not verified UBCM
+occurrences. Fixed structured control ordinals and function indices are
+unchanged when instruction/function order is unchanged.
+
+This produces a code-layout candidate, not an admitted executable. Operand
+fields containing relocatable addresses or references require their own
+typed relocation contracts; opaque bytes are copied verbatim. A package object
+wire format must preserve boundaries and relocation kinds before such objects
+can be distributed. Full artifact assembly must regenerate dependent tables,
+verify the final bytes independently and only then derive the executable
+digest and static occurrence identities. Old occurrence identities are not
+reused as the new ones; provenance may retain an explicit relation.
