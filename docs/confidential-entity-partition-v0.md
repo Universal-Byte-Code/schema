@@ -669,3 +669,50 @@ constant-time random-access authentication. Remote range access
 without a full scan requires a separately authenticated frame index
 or commitment tree. Streaming encoding and physical memory isolation
 remain separate work.
+
+## Multi-context confidential lazy admission
+
+InvokeBatchLazy admits 1 through 128 independently issued, unspent root
+capabilities from the same supervisor into one coordinator session.
+Admission order determines context creation and result order.
+Duplicate token objects, foreign issuers, invalid identities and more
+than one million aggregate call grants reject the batch. Each token
+is consumed once. If consumption fails partway through, previously
+consumed tokens remain spent and no root is admitted. The authenticated
+catalog, persistent authority checkpoint and local revocation schedule
+are common to the session. Each root must independently satisfy public
+zero-argument entry and explicit protected-root permission requirements.
+A round-zero revocation of any root rejects a multi-root batch before
+opening any body; single-root behavior remains unchanged.
+
+Each context has its own immutable set of exact call-site grants,
+inherited by that context's nested invocations. Never union grants
+across contexts, even when they have the same root declaration. Plans
+and residency may be shared within the batch. A body is opened by the
+owner at initial root admission or ordered call commit, not by a
+worker. Its verified loaded-instance identity persists until the
+last overlapping activation retires. Separate invocations do not
+share this cache. All contexts remain inside a common trusted
+supervisor/provider authority domain, not mutually distrusting tenants.
+
+The coordinator admits journal entries before frontier preparation.
+Workers prepare independent context turns against the current committed
+residence state. No commits overlap preparation. Commits follow the
+existing deterministic frontier order. A preceding commit may retire
+the last activation between a later context's preparation and commit.
+If the proposed call then loses NewResidences admission, reprepare
+that context's unchanged private state with the current gate and require
+a normal denial trap, before touching state or requesting a body key.
+NewActivations and AbortActive also remain enforced. A context's
+revocation abort unwinds that context; other contexts are unaffected
+unless their own activation stacks or call admissions are covered.
+
+Results are individually Completed, Trapped or Revoked. A trusted
+provider, verifier, or coordinator failure fails the entire batch
+rather than inventing successful results for partially committed
+execution. Parallel preparation can be disabled for comparison; both
+modes use the same ordered commit path and admission semantics.
+Existing single-root RecordLazy/ReplayLazy receipts remain supported.
+Multi-root receipt binding, transcript replay, physical isolation,
+parallel cryptographic opening and multi-tenant authority separation
+are not provided by this reference.
