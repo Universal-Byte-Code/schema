@@ -90,3 +90,33 @@ and identity mapping, separately protected per-entity/group table
 contracts, authenticated publisher metadata, full general visibility
 enforcement, mediated invocation capabilities, runtime admission,
 protected execution environment and concrete TPM transport.
+
+## UBCG payload revision 1
+
+Revision 1 replaces the experimental revision 0 group payload. The
+public manifest and artifact pin encodings remain unchanged. Immediately
+after ASCII UBCG and version 1 (u32le), encode a u32le catalog count equal
+to the complete slot count, then for every slot in order:
+
+    modifiers:u32le || framed canonical callable interface
+
+The existing seven table frames and protected UBCO frame follow.
+The catalog includes private and public declaration UUIDs, names,
+scalar signatures, original visibility and confidentiality. It is
+encrypted with the tables and protected code. The public interface
+encoding is reused as a canonical representation, not as a visibility
+grant. Decode must reject noncanonical encodings, inconsistent module
+origins, duplicate identities or names, invalid modifiers, mismatches
+with the public manifest or protected slot bitmap, and signatures that
+differ from the verified executable table. Public entries must correspond
+exactly to public declarations. Recheck local call visibility against
+the verified catalog and the common module owner. Revision 0 payloads
+are rejected by the revised reference; no implicit fallback.
+
+Private-origin calls targeting protected slots are derived from the
+verified instructions and catalog, using caller UUID, instruction
+ordinal and target UUID. This map is not published in the clear manifest.
+A semantic declaration identifier is not an invocation capability or
+a cryptographic recipient. The entire catalog and group still share
+one recipient policy; independent per-entity keys, table separation and
+selective decryption remain pending.

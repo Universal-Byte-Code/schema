@@ -61,3 +61,25 @@ outer verified image and payload buffers; the executor and verifier
 may create further managed copies. Opening a group loads all protected
 bodies, including those whose invocation is not granted. This is not
 execution confidentiality against the host.
+
+## Private-origin grants (UBCG revision 1)
+
+Issue additionally accepts an immutable set of
+ConfidentialProtectedCallGrant(caller_declaration_uuid,
+instruction_ordinal, target_declaration_uuid) records supplied by
+trusted host policy. Duplicate or oversized grant sets are rejected.
+The private grants need not expose the hidden graph to the guest.
+After opening the pinned group and verifying the encrypted declaration
+catalog, resolve each grant against an actual protected-to-protected
+CALL site. Reject unknown grants before starting the temporal executor,
+consuming the invocation capability as usual. Use the resulting immutable
+slot/ordinal/slot set alongside the public boundary grants in the pure
+call gate. No grant is inferred transitively: a permitted call into a
+secret function does not authorize its calls to another secret function.
+Calls without a corresponding grant trap before activation creation.
+The public result remains status and optional scalar value.
+
+This supersedes the earlier blanket denial of protected-origin calls
+to protected targets. The grants are artifact- and invocation-scoped,
+not per-activation tokens. No independent key selection, selective
+opening, private graph publication or TEE guarantee is implied.
