@@ -10,7 +10,8 @@
     "authority",
     "namespace",
     "version",
-    "groups"
+    "groups",
+    "binding"
   ],
   "properties": {
     "registryAuthority": {
@@ -82,6 +83,12 @@
           }
         }
       }
+    },
+    "binding": {
+      "enum": [
+        "canonical",
+        "relocatable"
+      ]
     }
   }
 }

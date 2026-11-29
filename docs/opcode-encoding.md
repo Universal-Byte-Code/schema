@@ -122,31 +122,61 @@ A package manifest declares symbolic bindings, not executable implementation
 or authority. See `registry/extension-package.schema.json` and
 `registry/packages/extended-stack.json`.
 
-The package key is (authority, namespace, version). The selected ISA registry
-is identified by (registryAuthority, registryVersion) and MUST be supplied by
-a trusted admission context, not downloaded or trusted because a manifest
-names it. A catalog admits at most one package per namespace and one owner per
-(depth, group); a package may own several groups. The registry group must
-explicitly bind authority, package and packageVersion and have assigned
-status; each declared opcode must match an assigned registry entry and its
-canonical mnemonic (ordinal case-insensitive). Group names are descriptive,
-not ownership. This initial admission profile rejects draft, reserved, vendor
-and experimental allocations until a separate explicit policy exists.
+The package key is (authority, namespace, version); semantic opcode identity
+is that key plus its local opcode path. The selected ISA registry is identified
+by (registryAuthority, registryVersion) and supplied by a trusted host, not
+trusted because a manifest names it. Version strings are exact identifiers,
+not compatibility ranges. A link context admits at most one package per
+namespace (side-by-side versions require future explicit alias semantics).
+Within a package, mnemonics (ordinal case-insensitive) and local paths and
+groups are unique. Namespace comparison is ordinal case-sensitive.
+Different packages may declare identical mnemonics and identical local paths.
 
-Within a package, mnemonics (ordinal case-insensitive) and full opcode paths
-are unique. Namespace comparison is ordinal case-sensitive. Identical
-mnemonics in different packages are permitted. A qualified lookup is exact;
-an unqualified lookup is valid only if the visible namespaces yield one
-match. No fallback, allocation, overwrite or implicit import is allowed.
-Reject duplicate JSON properties and incomplete or conflicting manifests.
-Version strings are exact contract identifiers, not compatibility ranges.
-The manifest need not expose every assigned opcode; omitted symbols are not
-admitted by that manifest.
+### Canonical and relocatable groups
 
-Wire encoding is unchanged. Package and registry metadata are not encoded
-by the recursive escape itself. A portable artifact must eventually bind its
-required package versions to the admitted registry/profile; the present
-manifest is only symbolic admission and is not a portable artifact admission
-contract. Executable implementations, operand contracts, verifier support,
-capability grants and backend admission are independent gates. A manifest
-cannot load arbitrary host code or turn a reserved byte into an instruction.
+A canonical manifest retains its wire addresses. Each group must explicitly
+bind authority, package and packageVersion in the trusted ISA registry and
+have assigned status; each declared opcode must match an assigned registry
+entry and canonical mnemonic (ordinal case-insensitive). Draft, reserved,
+vendor and experimental registry entries cannot be admitted as canonical
+instructions in this initial profile. The manifest need not expose every
+assigned opcode; omitted symbols are not admitted by that manifest.
+
+A relocatable manifest declares only package-local paths; it does not claim
+any global assignment. Local groups may use any valid depth and byte.
+The linker maps each local group to a distinct effective group, preserving
+the operation byte. In link profile v0, effective relocatable groups are
+allocated in ascending depth then group order (0xF0..0xFE at every depth),
+skipping every explicitly allocated or reserved registry group. Sort
+packages by ordinal (authority, namespace, version), then local groups by
+(depth, group), before assigning. No discovery-order dependence. Every
+relocatable group uses this region, even if its local address was free.
+A finite implementation depth bound may cause explicit exhaustion; no
+silent aliasing or truncation. The abstract namespace remains unbounded.
+Canonical groups and core opcodes are never moved.
+
+### Addressing and artifact binding
+
+A qualified mnemonic or package-local address resolves to semantic identity
+and then to the effective wire path. An unqualified lookup is valid only
+if visible namespaces yield one match. An explicitly absolute address is
+interpreted in the effective link context, never automatically relocated.
+The same bytes can have different meanings in distinct link contexts.
+No automatic fallback, overwrite or implicit import is permitted.
+
+A linked portable artifact must eventually persist its exact registry and
+package bindings (including immutable package content identity), with the
+local-to-effective group mapping. The independent verifier must validate
+that mapping and resolve effective paths before checking operands, semantics
+and authority. Changing prefix lengths requires instruction-boundary-aware
+re-encoding, including affected offsets, control metadata, provenance and
+artifact digest; byte-pattern replacement is invalid. Precompiled packages
+must preserve symbolic/local relocation information or remain fixed to their
+original link context. These artifact, verifier and relocation-format
+contracts are not implemented by the manifest alone.
+
+The v0 linker is symbolic only. A manifest cannot load arbitrary host code,
+confer capabilities or make an instruction executable. Operand contracts,
+implementation identity, verifier support, backend admission and trust in
+package content are independent gates. Reject duplicate JSON properties and
+conflicting or incomplete manifests. Existing recursive wire encoding is unchanged.
