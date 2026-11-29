@@ -72,6 +72,7 @@ non-critical section MUST satisfy its specified framing and invariants.
 | `0x0017` | Process entrypoint | optional, indexed only | non-critical (flags 0) | u32 FunctionIndex or NoIndex |
 | `0x0018` | Function contexts and execution profile | profile | critical | binary |
 | `0x0019` | Callable slot signatures | CallableLocal only | critical | binary |
+| `0x001A` | Extension link bindings | optional, indexed only | critical | binary |
 
 `profile` means each of 0x0010 through 0x0016 and 0x0018 is required exactly
 once whenever an indexed executable is present. These eight sections form one
@@ -80,6 +81,8 @@ all-or-none group, defined in `indexed-executable-v0.md` and
 CallableLocal and forbidden for other profiles. Section 0x0017 is optional but
 requires the complete indexed group and MUST satisfy
 `indexed-executable-entrypoint-v0.md`; an AST-only image MUST NOT contain it.
+
+Section 0x001A, when present, requires the complete indexed group, has flags exactly 1 and must satisfy `indexed-extension-bindings-v0.md`. Readers that do not support its semantics MUST reject it, including a recognized section with incorrect flags.
 
 The Semantic AST section is the normalized Ubytec AST and is required exactly
 once. Its JSON model is governed by `.ubc.ast.json` plus the opcode identity rules

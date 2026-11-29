@@ -164,16 +164,17 @@ interpreted in the effective link context, never automatically relocated.
 The same bytes can have different meanings in distinct link contexts.
 No automatic fallback, overwrite or implicit import is permitted.
 
-A linked portable artifact must eventually persist its exact registry and
-package bindings (including immutable package content identity), with the
-local-to-effective group mapping. The independent verifier must validate
+A linked portable artifact persists its exact registry and package manifest
+bindings with the local-to-effective group mapping in section 0x001A; see
+`indexed-extension-bindings-v0.md`. Full executable package content identity
+and provider admission remain separate requirements. The independent verifier must validate
 that mapping and resolve effective paths before checking operands, semantics
 and authority. Changing prefix lengths requires instruction-boundary-aware
 re-encoding, including affected offsets, control metadata, provenance and
 artifact digest; byte-pattern replacement is invalid. Precompiled packages
 must preserve symbolic/local relocation information or remain fixed to their
-original link context. These artifact, verifier and relocation-format
-contracts are not implemented by the manifest alone.
+original link context. The binding table is not a relocation record format and cannot make a
+relocatable opcode executable on its own.
 
 The v0 linker is symbolic only. A manifest cannot load arbitrary host code,
 confer capabilities or make an instruction executable. Operand contracts,
