@@ -189,3 +189,48 @@ authority contribution remains mandatory. A platform transport, physical
 TPM integration tests, attestation verification and protection of plaintext
 during execution are still pending. Transport test doubles establish
 control-flow and failure behavior only, not hardware guarantees.
+
+## Attested device profile: quote verification v0
+
+The separate TpmAttestedMlKem768Device adapter accepts only the Device role
+and AttestedTpmDual. The ordinary device adapter still rejects that profile.
+An independent enrollment must associate the trusted AK, the enrolled KEM
+object and the same physical platform. A quote does not establish that
+association by itself.
+
+The reference quote policy is deliberately narrow: a pinned ECDSA P-256 AK
+SPKI, exact SHA-256 qualified signer Name, one SHA-256 PCR bank with a
+nonempty three-byte selection mask, and an independently pinned 32-byte
+digest of selected PCR values in TPM quote order. The verifier reads raw
+TPMS_ATTEST (without an outer TPM2B), requires TPM_GENERATED_VALUE and
+TPM_ST_ATTEST_QUOTE, exact qualifying data, safe clock flag, exact PCR
+selection and digest, and no trailing bytes. It verifies TPMT_SIGNATURE
+ECDSA/SHA-256 over the exact TPMS_ATTEST bytes using the enrolled AK.
+Scalar encodings are bounded to 1..32 bytes. This policy does not validate
+an event log, certificate chain, firmware version or monotonic clock state.
+
+For each open, start a new trusted transport session and obtain its
+32-byte session binding. Generate a fresh random 32-byte nonce. The
+quote qualifying data is SHA-256 over the following exact concatenation:
+
+    ASCII "UBYTEC-UBCE-TPM-QUOTE-V0" || 00 ||
+    nonce[32] || session_binding[32] ||
+    policy_context_digest[32] || envelope_digest[32] ||
+    KEM_recipient_key_id[32] || KEM_Name[34] ||
+    KEM_Qualified_Name[34] || KEM_authPolicy[32] ||
+    SHA256(KEM_ciphertext)[32]
+
+The adapter verifies the quote against this exact challenge and rechecks
+the session binding before requesting decapsulation on the same session.
+A replayed quote, changed binding, wrong PCR policy or bad signature
+must not reach decapsulation. Dispose the session on every path.
+
+The transport must derive its binding from an actual authenticated
+single-use session, prevent object substitution, enforce authorization
+and measured-state policy at command execution (including PCR changes),
+and protect the response. It must not rely solely on the earlier quote.
+The reference does not implement those platform-specific commands.
+No guest-selected transport, unverifiable self-report or software
+fallback constitutes physical attestation. The test transport uses
+software-generated signed quote fixtures to exercise verification and
+replay rejection; it is not evidence of genuine TPM or TEE execution.
