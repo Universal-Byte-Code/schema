@@ -789,3 +789,45 @@ and activation storage into an enforced memory domain, or use an
 isolated execution process/hardware backend. Tests cover guarded
 authenticated decryption, rejection of altered tags, invalid policy
 before provider use, disposal, and eager/lazy partition execution.
+
+## Guarded resident instruction storage
+
+For lazy partition execution, the same per-entity PlaintextMemory policy
+now also governs resident instruction storage. Managed preserves the
+managed plan representation. Guarded and GuardedLocked allocate a separate
+owned page mapping for the exact canonical instruction extent of the
+verified selected function. The independent verifier supplies the
+instruction boundaries. The adapter borrows the extent from the
+verified image and copies it into the required native mapping without
+reserializing the code or creating another serialized managed buffer.
+Any allocation failure aborts admission; no fallback to managed plans.
+
+The guarded resident plan does not retain decoded instruction payload
+objects or case literal values. It retains admitted core operation,
+lexical scope, binding and block-contract metadata, instruction
+occurrences, and branch targets. PUSH immediates, local initializers
+and BRANCH selector literals are read directly from the native pages
+as needed; other instructions requiring typed interpretation are
+decoded transiently. Selection preserves first-match order and fallback.
+Managed and guarded modes do not change the logical trace or the
+version-local replay configuration. The caller must enforce the desired
+memory policy afresh during replay; a receipt is not a memory-policy
+attestation.
+
+The residence owns one mapping per loaded slot. Overlapping activations
+share it; a later disjoint residence obtains a new mapping. Preparation
+workers only read admitted storage and join before commit; only the
+coordinator can dispose it on last-activation retirement or session
+failure. Temporary selected decoded PUSH buffers and the rebuilt
+verifier image are explicitly cleared on the admission path. Native
+mapping disposal clears accessible pages before unlocking and releasing.
+
+This is not a wholly native or isolated execution plan. Lowered
+control/type metadata, transient verifier/decoder copies, execution
+operands, binding values and trace/results remain managed, and secret
+values can be present on the machine stack and in registers. The
+mapping is non-executable and logically read-only during use, not
+OS-enforced read-only. Eager partition execution still only supports
+guarded decryption staging. Physical separation from same-process
+host code, full zeroization, guard-page fault subprocess validation
+and hardware-backed execution remain separate work.
