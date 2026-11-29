@@ -415,3 +415,61 @@ assume that an exception proves the old state remains current.
 A separately protected monotonic anchor is required for strong
 anti-rollback, and checkpoint storage itself contains sensitive UUIDs
 in plaintext. The filesystem backend is not a TEE or encrypted store.
+
+## Optional TPM NV EXTEND authority anchor
+
+TpmExtendAuthorityAnchor implements IConfidentialAuthorityAnchor using
+one independently enrolled initialized SHA-256 NV EXTEND index per exact
+artifact. It deliberately avoids a counter-plus-digest two-write protocol.
+Enrollment pins the artifact digest, initialized NV Name (including
+WRITTEN), nonzero authorization policy digest and nonzero initial root.
+The transport must authenticate the physical TPM and provisioning epoch,
+verify SHA-256 EXTEND semantics, non-orderly persistence, policy-only
+writes and deployment protection against deletion, clear, replacement
+and redefinition. ResetProtected is a transport assurance, not an NV
+attribute or proof in itself. Enrollment must not be regenerated from
+untrusted disk or reset state. TPM clear or privileged reprovisioning
+outside that threat model requires independent recovery policy.
+
+Acquire returns an exclusive trusted transport lease covering READ and
+EXTEND across all writers, including separate processes. Every command
+must verify the enrolled object/session and response integrity. TPM
+NV_Extend is not a compare-and-swap instruction: the lease and exclusive
+write authorization are essential. No hardware command transport is
+supplied by this adapter.
+
+For old root R and successor UBCA digest C define the 64-byte record
+M = R || C and the 32-byte input:
+
+    D = SHA256(ASCII "UBYTEC-TPM-AUTHORITY-EXTEND-V0" || NUL
+               || artifact_digest || M)
+    Rnext = SHA256(R || D)
+
+Stage and reread M under filename uppercase_hex(Rnext).nvmap before
+extending with exactly D; the existing UBCA store already stages the
+checkpoint. Read the authenticated TPM root after successful extension
+and require Rnext. The first publication from the enrolled baseline
+accepts only the canonical genesis digest. No implicit initialization.
+An already initialized root must resolve successfully; no reset or
+fallback on missing mapping. A no-op CAS does not extend. A stale
+expected digest returns false. The low-level anchor is privileged;
+monotonic checkpoint transitions are enforced by the existing
+ConfidentialFileAuthorityStore, not arbitrary raw anchor callers.
+
+Resolve only the mapping named by the current TPM root, require exactly
+64 bytes and recompute the extension equation. The resulting checkpoint
+digest still undergoes the normal UBCA import verification. Historical
+maps and staged candidates cannot replace that root. Missing or corrupt
+files cause failure, not reversion. A lost command response must be
+resolved by rereading the TPM and mapping; never blindly retry an
+extend. The local mapping store flushes a temporary file before
+same-directory non-overwriting move and verifies existing contents.
+Directory persistence, backup/recovery and power-loss behavior remain
+deployment obligations. A lost current mapping may deny availability.
+
+Tests use a simulated transport, including failure before extension,
+lost response after extension and substitution of a historical mapping.
+This is not physical TPM validation, attestation, a hardware-backed
+lease implementation, or evidence that a particular TPM supports the
+required deployment policy. Strong anti-rollback is conditional on the
+trusted physical transport, immutable enrollment and reset protection.
