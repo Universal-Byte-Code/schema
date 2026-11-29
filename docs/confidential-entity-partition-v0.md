@@ -566,3 +566,62 @@ inconsistent private function table ranges.
 Direct compilation still builds a full verified transient module image
 in the trusted compiler. It does not yet provide separate per-entity
 private table contexts, physical memory erasure or native isolation.
+
+## Isolated scalar binding layouts (UBCD revision 1, UBCI revision 0)
+
+New partition authoring, including repartitioning a verified UBCG,
+uses UBCD version 1. Its directory framing is otherwise unchanged.
+Each protected stub has an empty local type-index list and exactly
+one TRAP. The template has empty string and constant tables, no
+imports/exports, callable slots or extension bindings, and the fixed
+scalar type universe below. No secret-specific table membership or
+binding count is represented in the directory.
+
+The type universe consists of the supported portable cell primitives
+Bool, Char8, Char16, Byte, SByte, UInt16, Int16, UInt32, Int32,
+UInt64, Int64, each with None, Const, ReadOnly, and Const|ReadOnly
+modifiers, plus the unmodified Void entry. Each has extent one,
+absent name and zero reserved bytes. Sort by the canonical indexed
+type entry bytes (primitive, little-endian modifiers, remaining fields).
+The authoring path remaps every function return/argument/local type
+index and explicit RETURN and BLOCK type operand to this universe.
+Non-scalar or otherwise unsupported table profiles fail closed.
+Immediate constants are part of the encrypted instruction stream;
+the current source profile does not emit a separate constant pool.
+
+The public manifest clear body commitments are recomputed from the
+normalized clear instruction streams. Repartitioning retains the
+source UBCG artifact pin, not its old clear-code coordinate system.
+Direct authoring uses the fresh origin commitment over the normalized
+manifest. Both paths verify the normalized full image before sealing.
+
+Each protected envelope plaintext is now:
+
+    magic "UBCI" (4 bytes)
+    version u32le = 0
+    local type index count u32le
+    local type indices u32le[count] (binding order)
+    UBCO length u32le
+    one-function fixed-instruction UBCO bytes
+
+All fields are little-endian; no trailing bytes. Each local index
+must identify a non-Void type in the fixed universe. Lengths are
+bounded by UBCE payload framing. The selected body restores only
+its own local layout and instructions into the verified template.
+The full rebuilt image is independently verified before admission.
+A lazy resident plan must match the directory's callable argument
+types and result, not its private local list; frame and binding
+identities are derived from the selected verified resident instance.
+Unselected stubs remain empty. The authenticated UBCD version
+selects the body decoder, not an unauthenticated magic heuristic:
+revision zero retains the legacy UBCO body and original directory
+local layout; revision one requires UBCI, including for zero locals.
+The outer UBCP wire format and artifact digest construction remain
+unchanged. New packages receive new artifact identities.
+
+This is isolation of scalar local layout and instruction payload,
+not a general private table format for arbitrary nominal types,
+strings, aggregates, or constant pools. Directory opening still
+reveals the catalog and signatures. Envelope sizes remain visible;
+no padding or side-channel guarantees are claimed. Managed copies
+are not guaranteed to be physically erased.
