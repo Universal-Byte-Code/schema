@@ -150,3 +150,42 @@ real two-key round trips, wrong keys, hardware downgrade rejection and
 disposed key rejection. These are interoperability smoke tests, not
 independent FIPS 203 known-answer validation or cryptographic audit.
 No protected execution is admitted by this adapter.
+
+## TPM device adapter (experimental)
+
+The optional Ubytec.Crypto.Tpm project contains a device-role ML-KEM-768
+adapter and a trusted platform transport interface. It does not include
+a TPM command driver or assert that a device is genuine. TPM 2.0 Library
+v185 includes KEM commands; availability is a capability question, not
+a consequence of the TPM 2.0 label.
+
+An independently authenticated enrollment pins the exact raw public key,
+SHA-256 TPM Name and Qualified Name (34 bytes each, including the big-endian
+algorithm selector 000b), and a nonzero 32-byte authorization-policy
+digest. A transient or persistent handle is not an identity. The transport
+must obtain and authenticate the actual public area, validate the Name
+against it, establish its qualified identity and check key attributes.
+The adapter requires fixedTPM, fixedParent, sensitiveDataOrigin,
+decapsulation suitability and a policy-only authorization configuration.
+These checks do not replace independent enrollment, genuine hardware
+verification, or trust in the transport.
+
+The adapter discovers support for ML-KEM-768, decapsulation and a protected
+response path both at construction and before each operation. It matches
+the enrolled public area before forwarding an exact request. The
+DecapsulatePinned transport operation must bind selection of the enrolled
+object to execution of the authorized TPM command, including command
+authorization, session integrity and response confidentiality. A preceding
+ReadPublic is not sufficient to prevent handle substitution. No downgrade,
+software fallback or acceptance of an unprotected response is permitted.
+The transport returns a fresh owned 32-byte shared secret; the envelope
+facade clears it after use.
+
+The adapter accepts only the Device role and TpmDual profile; it explicitly
+rejects AttestedTpmDual until a verifier binds fresh evidence, expected
+measurements, enrolled identity and the authorization session. A caller
+assertion or boolean claiming attestation is not sufficient. The separate
+authority contribution remains mandatory. A platform transport, physical
+TPM integration tests, attestation verification and protection of plaintext
+during execution are still pending. Transport test doubles establish
+control-flow and failure behavior only, not hardware guarantees.
