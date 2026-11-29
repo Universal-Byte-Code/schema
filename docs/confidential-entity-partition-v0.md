@@ -214,3 +214,43 @@ physical clock deadline, parallel lazy admission or asynchronous key
 provider interruption is implied. The host must supply the same schedule
 and quantum for replay. Live revocation input through a trusted coordinator
 journal and cross-session persistent revocation remain pending.
+
+## External revocation admission
+
+The optional trusted host externalRevocations callback is polled by the
+serial session owner between committed rounds, with the next logical
+round as its argument. It returns an ordered batch of semantic declaration
+UUID and revocation flags. This is a synchronous boundary-input surface,
+not a thread-safe asynchronous callback into a running turn. A host may
+drain its own authenticated request queue at this boundary, establishing
+the order explicitly. Only protected catalog identities and valid nonzero
+flags are accepted; at most 4096 external requests per invocation.
+No callback receives plaintext, private execution traces or providers.
+
+Resolve the entire batch against the authenticated directory before
+queuing it. Each request becomes a PortableJournalEntry of kind
+RevokeConfidential, with the next consecutive journal ordinal and next
+logical round. Value is the slot in bits 0–31 and revocation flags in
+bits 32–39, with all higher bits zero. This coordinate is meaningful only
+in the pinned invocation domain. A coordinator without a configured
+confidential domain, or with an unknown protected slot, rejects the
+admission. The usual journal order and resource limits apply.
+
+Before preparing the frontier, the coordinator admits these entries in
+journal order, publishes ConfidentialRevokeAdmission on the supervisor
+context (Value = packed request, Auxiliary = journal ordinal), then
+updates its monotonic revocation policy. The existing scheduled policy
+and newly admitted flags compose by earliest effective round. No
+worker changes policy, polls the host, or opens a key speculatively.
+Active abort uses the existing ConfidentialRevocation context effect
+and orderly unwind; admission denials keep the normal trap behavior.
+
+The coordinator snapshot retains the admitted journal and effects.
+Reproducing the same ordered inputs at the same boundaries with the same
+artifact and initial policy is required for deterministic replay. This
+does not yet expose a confidential supervisor replay/export API or
+provide durable cross-session revocation state. A request arriving
+during a round is not effective until a subsequent admitted boundary;
+a synchronous provider call is not interrupted. External input does
+not precede round-zero root admission, which remains controlled by the
+initial schedule and explicit entry authorization.
