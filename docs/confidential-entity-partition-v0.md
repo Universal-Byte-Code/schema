@@ -170,3 +170,47 @@ environment. No parallel lazy admission or mid-run revocation is
 supported. A resident entity does not reauthorize every recursive
 activation; a subsequent residence must obtain opening authorization
 again. Only status and optional scalar result leave the supervisor.
+
+## Logical-round revocation (serial lazy mode)
+
+Trusted host InvokeLazy optionally receives a bounded snapshot of at most
+4096 ConfidentialRevocation records (declaration UUID, effective round,
+kind flags). Resolve each UUID against the authenticated directory;
+only protected declarations are accepted. Unknown/zero flags fail closed.
+The snapshot is immutable during execution. For each entity and flag,
+the earliest effective round wins. Revocations are monotonic within this
+invocation and are active at rounds greater than or equal to the specified
+round. Round zero is root admission; round one is the first coordinator
+frontier. The policy is scoped to the pinned invocation and not a durable
+global revocation list.
+
+* NewActivations (1): deny new entry/call even if the body is resident.
+  Existing activations may complete.
+* NewResidences (2): deny acquisition when no residence exists. Existing
+  residents can still be entered under otherwise valid invocation grants.
+  After the last retirement, reopening is prohibited.
+* AbortActive (4): deny new activations and revoke existing activations.
+  At the next applicable coordinator frontier, if any live frame in the
+  context belongs to the revoked declaration, abort the entire context,
+  including suspended callers and descendants. This conservative unwind
+  does not deliver a partial return value. Already admitted but not yet
+  entered frames first publish their Enter boundary, then abort before
+  executing any guest instruction.
+
+A root denied at round zero returns Revoked without opening its body.
+A denied CALL produces the normal ConfidentialInvocationDenied trap,
+before opening a body or creating a callee. Commit rechecks admission
+against the same logical round. Active revocation publishes a distinct
+ConfidentialRevocation coordinator effect (value: revoked function slot)
+rather than inventing an instruction occurrence or charging fuel. The
+normal abort path closes scopes and retires activations/residences in
+LIFO order. If more than one live frame is revoked at the same frontier,
+the innermost matching frame identifies the effect. The supervisor
+returns Revoked for this outcome, with no scalar result or trace.
+
+The schedule is evaluated at logical turn boundaries, not at arbitrary
+points within an instruction quantum. No external mid-run mutation,
+physical clock deadline, parallel lazy admission or asynchronous key
+provider interruption is implied. The host must supply the same schedule
+and quantum for replay. Live revocation input through a trusted coordinator
+journal and cross-session persistent revocation remain pending.
