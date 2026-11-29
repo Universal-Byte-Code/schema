@@ -44,3 +44,35 @@ SHA-256 identities. The final producer must supply a coherent merged semantic
 AST, resolve other metadata explicitly, regenerate code ranges, and verify
 the final UBCM independently. UBCO table metadata and arbitrary extension
 operand relocations are subsequent contracts.
+
+## Mediated dependency resolution
+
+The dependency planner consumes the same explicitly selected verified library
+set as the indexed table linker. Each output import row retains the requesting
+module identity, source full-container SHA-256, original ImportIndex and linked
+ImportIndex. Rows are ordered by linked ImportIndex. Requests are resolved by
+exact ordinal module and symbol identity, without alias guessing or fallback.
+
+* If the requested module is present, its qualified export must exist and its
+  function must belong to that module. The return TypeIndex and ordered
+  (passing mode, TypeIndex) argument descriptors must match exactly after
+  canonical type rebasing. Otherwise reject the link.
+* If the module is absent, record an external unresolved slot, or reject when
+  closed library dependency resolution is required.
+* The reserved supervisor namespace ubytec.runtime cannot be supplied as a
+  library provider. Such imports are classified separately, never bound to
+  guest functions.
+
+A linked-provider record names the provider module, source full-container
+SHA-256, requested symbol, linked ExportIndex and linked FunctionIndex.
+Equal destination/signature pairs do not collapse distinct requester slots.
+CALL ImportIndex instructions remain mediated CALLs. There is no automatic
+direct-call substitution, transitive grant or authority propagation.
+
+The resolution table is a planning result, not serialized executable
+metadata, an authenticated provider association, or a runtime capability.
+Before execution the loader must independently admit the exact provider
+instance and policy for each requesting slot; the supervisor must enforce
+budget, loan rights, result-address validation and isolation. The flattened
+indexed projection does not itself enforce a module boundary. Closed library
+resolution does not mean supervisor imports are granted or validated.
