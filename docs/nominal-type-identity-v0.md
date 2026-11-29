@@ -32,10 +32,33 @@ key. Type-use equality is not assignability, subtyping or ABI compatibility.
 The current reference catalog accepts only already resolved semantic
 references carrying the corresponding normalized declaration ID, plus
 explicit origin. No global name lookup or missing-ID fallback is permitted
-in this catalog. Integration with the source resolver and propagation of
-normalized declaration IDs to references are separate pending work. The
-existing UType name-based global lookup is not a valid inter-module identity
-mechanism and must be replaced before relying on nominal resolution.
+in this catalog. The local frontend now predeclares immediate nominal declarations in each
+module and class body before parsing its members. It derives declaration IDs
+using the same semantic path algorithm as normalization and carries those
+IDs in resolved UType references. The former global name lookup is removed.
+Imported and explicitly qualified type references and full access-control
+rules remain separate pending work.
+
+## Local lexical resolution
+
+Each parser invocation owns its declaration context stack. A scope indexes
+only its immediate nominal declarations, not declarations in descendant
+bodies. Declaration names compare ordinally; primitive type spellings
+retain their existing case-insensitive interpretation. A reference searches
+from the innermost context towards its lexical parents. The nearest matching
+declaration wins; unknown names are errors, not implicit imports. Forward and
+self references are possible because IDs are known before member parsing.
+Nested module and class bodies have their own scopes; sibling declarations
+are not implicitly visible across them.
+
+A standalone statement parser without a nominal context rejects unresolved
+nominal types. Low-level BLOCK and LOOP factories accept a resolved UType
+operand rather than reconstructing an identity from a sequence of characters.
+Other opcode operand contracts do not gain custom-type support implicitly.
+The scalar execution profile still rejects custom types wherever their
+representation is required. Lexical recognition does not by itself validate
+recursive layout or authorize access; imported types and access modifiers
+require further resolution rules.
 
 ## Portable executable limitations
 
