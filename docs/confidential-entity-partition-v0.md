@@ -361,3 +361,57 @@ anti-rollback anchoring, secure checkpoint storage, cross-artifact
 policy migration and mandatory deployment-wide enforcement are pending.
 Private declaration UUIDs are sensitive metadata; the UBCA encoding
 must remain within the trusted authority boundary.
+
+## Transactional authority store and current-digest anchor
+
+The hosted reference ConfidentialFileAuthorityStore stores immutable
+canonical UBCA checkpoints in a trusted directory named by uppercase
+hexadecimal SHA-256 with suffix .ubca. It implements the supervisor's
+IConfidentialAuthorityStore read interface. IConfidentialAuthorityAnchor
+is a separate trusted current-digest register, scoped by artifact pin.
+Read, explicit TryInitialize and TryCompareExchange must be linearizable
+with respect to each other. An anchor is not an independent source of
+declaration membership or invocation authority.
+
+ProvisionGenesis explicitly stages the genesis blob then attempts to
+initialize the register only if absent. Never initialize implicitly on
+read, failure, or missing checkpoint. Provisioning is privileged and
+must not be used to recover a deleted or rolled-back anchor.
+
+TryRevoke accepts an expected digest, declaration UUID and revocation
+flags. A stale expected digest returns false. Otherwise read and verify
+the exact anchored checkpoint, construct its monotonic successor using
+Revoke, and stage the canonical bytes before publishing the new digest
+with CAS. The store never accepts an arbitrary proposed successor.
+The caller must authenticate the request and validate declaration
+membership against the pinned artifact. An already effective request
+is a no-op CAS, not a new revision. Concurrent losers must reread
+and retry against the new current state; no implicit last-writer-wins
+or unconditional replacement. Losing staged candidates remain on disk.
+No garbage collection of historical or orphan blobs is provided.
+
+Each file is written to a unique same-directory temporary file, flushed
+with Flush(true), then moved into its destination. Immutable checkpoint
+publication never overwrites an existing blob; existing content must
+be verified. The current digest is published only after the selected
+blob is staged and verified. Reads are bounded and fail closed on
+missing, malformed or corrupted anchored content. No fallback to a
+prior revision or unanchored candidate is permitted.
+
+ConfidentialLocalFileAuthorityAnchor is a cooperative local-filesystem
+reference implementation: one 32-byte .current file per artifact
+and a stable .current.lock file held with exclusive file sharing,
+plus process-local serialization. Contention across processes may
+fail with an I/O error; callers can retry after rereading authority.
+Lock files must never be removed during operation. Register replacement
+uses a flushed temporary file and same-directory move under the lease.
+The reference assumes trusted paths, OS permissions, cooperating
+processes and local filesystem semantics. It does not protect against
+hostile writers, symlink/path replacement, directory rollback, or
+restoration of both blobs and register. No directory fsync/power-loss
+atomicity or multi-process crash-recovery guarantee has been established.
+If publication fails ambiguously, reread the current register; do not
+assume that an exception proves the old state remains current.
+A separately protected monotonic anchor is required for strong
+anti-rollback, and checkpoint storage itself contains sensitive UUIDs
+in plaintext. The filesystem backend is not a TEE or encrypted store.
