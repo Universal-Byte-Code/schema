@@ -254,3 +254,48 @@ during a round is not effective until a subsequent admitted boundary;
 a synchronous provider call is not interrupted. External input does
 not precede round-zero root admission, which remains controlled by the
 initial schedule and explicit entry authorization.
+
+## In-process confidential authority replay
+
+RecordLazy uses the same lazy executor and admission path as InvokeLazy,
+but returns a trusted-host-only ConfidentialReplayReceipt alongside the
+ordinary result. ReplayLazy requires a newly issued, unspent capability
+from the receiving supervisor. The receipt is not an invocation grant,
+credential, key cache, or durable authenticated interchange format.
+
+The receipt commits to the exact partitioned artifact pin, extension
+link digest, root declaration, protected-root permission, invocation
+grant set (sorted by caller UUID, instruction ordinal and target UUID),
+initial revocation records (sorted by declaration UUID, round and flags),
+quantum and all reference resource limits. The configuration digest is
+SHA-256 of the reference implementation's UTF-8 JSON representation
+with domain UBYTEC-CONFIDENTIAL-LAZY-REPLAY-V0. This is a version-local
+encoding, not a portable canonical ABI. Configuration mismatches reject
+before directory/body opening. Replay still consumes the fresh
+capability on an actual invocation attempt.
+
+The receipt retains the admitted coordinator journal, not unadmitted
+future host input. During replay, no live external authority callback
+is used. Entries are supplied at their recorded logical rounds and in
+consecutive ordinal order, validating the kind and protected slot.
+The coordinator admits them through its ordinary journal mechanism.
+Unconsumed or different journal entries fail closed. Initial round-zero
+entry denial has a null runtime snapshot and an empty journal.
+
+Replay reexecutes the real selected bodies under the current directory
+and entity authorization policies. Successful historical decryption
+does not waive a present-day provider or authorization failure. The
+receipt's outcome commitment is SHA-256 of UTF-8 JSON of the normalized
+coordinator snapshot and scalar invocation result. Replay must match the
+entire committed journal and this outcome commitment, not just the
+returned value. The coordinator snapshot uses session-local ordinals
+rather than the random session UUID. Receipt internals are not exposed
+by the ordinary guest result API. This does not provide side-channel
+protection or guaranteed erasure of managed copies; receipt commitments
+and journal information must be treated as sensitive trusted-host data.
+
+No persistent receipt codec, signature/MAC, rollback protection,
+cross-version compatibility, durable revocation service, or replay of
+external cryptographic provider effects is implied. This API is an
+in-process semantic replay reference; a future durable format requires
+an authenticated confidential transcript and explicit authority policy.
