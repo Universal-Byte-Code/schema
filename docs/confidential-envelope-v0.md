@@ -127,3 +127,26 @@ failure, including failure of the second encapsulation. Public key and
 digest accessors return copies. The host is responsible for protecting
 other provider/OS copies and the returned plaintext. Test doubles exercise
 these contracts but are not real ML-KEM implementations.
+
+## Optional software reference adapter
+
+The .NET 9 reference implementation has a separate optional
+Ubytec.Crypto.Software project referencing BouncyCastle.Cryptography
+2.7.0. The core does not reference this project or the crypto package.
+The adapter uses the library's FIPS 203 ML-KEM-768 implementation for
+raw public-key import, encapsulation and decapsulation. Ephemeral key
+generation uses a fresh 64-byte random seed; the adapter clears its
+temporary seed and transferred secret buffers on failure. Disposing
+the software key prevents subsequent use, but does not guarantee
+erasure of private-key copies in managed/library memory.
+
+The software device provider rejects TpmDual and AttestedTpmDual even
+if the external authorizer allows the request. A software authority
+recipient can participate in those profiles with a separately admitted
+hardware device provider. Software key possession is not proof of
+independent custody, trusted hardware, or attestation. External
+authorization and artifact pinning remain mandatory. The tests include
+real two-key round trips, wrong keys, hardware downgrade rejection and
+disposed key rejection. These are interoperability smoke tests, not
+independent FIPS 203 known-answer validation or cryptographic audit.
+No protected execution is admitted by this adapter.
