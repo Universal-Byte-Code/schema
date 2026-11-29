@@ -299,3 +299,65 @@ cross-version compatibility, durable revocation service, or replay of
 external cryptographic provider effects is implied. This API is an
 in-process semantic replay reference; a future durable format requires
 an authenticated confidential transcript and explicit authority policy.
+
+## Cross-session authority checkpoints (UBCA v0)
+
+The host may configure an IConfidentialAuthorityStore on the partition
+supervisor. The store must return the latest authenticated checkpoint
+for the exact artifact, or fail closed. It is a trusted external
+authority, not a guest argument. Each invocation reads the store anew;
+already issued but unused capabilities do not bypass current policy.
+If no store is configured, authority remains invocation-local as before.
+A deployment requiring persistent revocation must mandate this store
+for all entry paths and deny bypass by alternate supervisors/providers.
+
+The canonical checkpoint is a bounded binary representation:
+
+    magic "UBCA" (4 bytes)
+    version u32le = 0
+    partition artifact digest (32 bytes)
+    revision u64le
+    predecessor checkpoint SHA-256 (32 bytes)
+    entry count u32le (at most 4096)
+    entries in increasing UUID order:
+      declaration UUID (16 bytes, RFC/network byte order)
+      revocation flags u8 (nonzero subset of 1|2|4)
+
+No trailing bytes. Genesis has revision zero, no entries and an all-zero
+predecessor. Non-genesis has a nonzero predecessor, nonempty entries
+and revision at least entry count. Declaration IDs must be nonempty
+and unique. Import verifies an independently authenticated expected
+current digest and artifact pin, structural constraints and canonical
+re-encoding. The checkpoint digest is SHA-256 of the full encoding;
+it is not a signature or a confidentiality mechanism.
+
+Revoke constructs a successor with the OR of the previous and requested
+flags for one declaration, revision incremented by one and predecessor
+equal to the previous checkpoint digest. An already effective request
+returns the same checkpoint. No removal or restoration operation is
+defined. Trusted host policy must validate the target against the
+artifact and atomically publish its new current checkpoint. Concurrent
+writers require compare-and-swap or equivalent serialization. The
+latest trusted digest must be anchored independently of the checkpoint
+bytes; a stale file and stale pin together can otherwise be replayed.
+Neither the chain link nor the revision alone proves freshness or
+validity of all historical transitions.
+
+A lazy session merges the latest checkpoint's restrictions at round
+zero with its invocation-local schedule. Eager admission validates the
+checkpoint and rejects any blocked selected body before requesting
+body providers. Replay configuration domain changes to
+UBYTEC-CONFIDENTIAL-LAZY-REPLAY-V1 and includes the exact checkpoint
+digest (or null if unconfigured). A receipt recorded under a different
+checkpoint is rejected before opening the directory. Replay still
+requires fresh capability and cryptographic authorizations.
+
+The checkpoint is scoped to one exact partition artifact, not to all
+versions or independently repackaged artifacts sharing declaration
+UUIDs. Store updates during a session are not automatically observed;
+the existing external journal mechanism remains the in-session input
+surface. Durable store/CAS implementation, independently trusted
+anti-rollback anchoring, secure checkpoint storage, cross-artifact
+policy migration and mandatory deployment-wide enforcement are pending.
+Private declaration UUIDs are sensitive metadata; the UBCA encoding
+must remain within the trusted authority boundary.
