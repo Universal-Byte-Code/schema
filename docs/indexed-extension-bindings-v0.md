@@ -103,3 +103,5 @@ can be distributed. Full artifact assembly must regenerate dependent tables,
 verify the final bytes independently and only then derive the executable
 digest and static occurrence identities. Old occurrence identities are not
 reused as the new ones; provenance may retain an explicit relation.
+
+The framed non-executable code object wire format is specified in `prelinked-code-object-v0.md`.
