@@ -747,3 +747,45 @@ and a delayed clear root, with NewResidences effective before their
 contending turns. Retirement-first denies a later prepared call before
 reopening; call-first reuses the live residence. Admission order is
 semantically significant, independent of worker arrival order.
+
+## Guarded plaintext staging (host memory policy)
+
+ConfidentialEntityOpenPolicy.PlaintextMemory selects the required
+partition directory/body plaintext staging destination. Managed (default)
+retains the existing owned managed buffer behavior. Guarded requires
+native page mappings on Windows or Linux, with inaccessible guard pages
+on both sides of a page-rounded non-executable read/write payload.
+GuardedLocked additionally requires VirtualLock or mlock, and on Linux
+MADV_DONTDUMP. These requirements are checked before any key provider
+callback; unsupported platform, allocation or lock failure fails closed,
+with no implicit downgrade. This is a local host policy, not a UBCE
+wire/profile change or an attestation assertion.
+
+The envelope primitive authenticates the pinned framing and recipient
+context, allocates the selected destination, obtains both authorized
+contributions and decrypts with AES-GCM directly into that destination.
+Only successfully authenticated plaintext is returned to the trusted
+parser. The private owned buffer exposes a synchronous borrowed span
+and must not escape its lifetime or race with disposal. Directory raw
+plaintext is disposed after parsing the catalog and copying the template,
+before executing selected bodies; body raw plaintext is disposed after
+restoring the decoded instructions and binding layout. Disposal erases
+the complete accessible native page range before unlocking and releasing
+it; safe-handle finalization is a fallback, not a replacement for explicit
+disposal. Provider contribution arrays, derived stack keys and owned
+runtime identity input snapshots are explicitly cleared on all exits.
+
+This is protected staging, NOT physical isolation of resident
+execution. The verifier, reconstruction, instruction records, scalar
+values, provider and crypto implementations still may contain managed
+or native copies. Guard pages do not detect intra-page overruns and
+do not prevent arbitrary same-process memory reads; locking does not
+protect against privileged observers, hibernation, all dump mechanisms
+or hardware access. Windows dump exclusion is not implemented. The
+legacy public byte-array Open API remains managed. No guarantee of
+whole-process erasure, TEE isolation or constant-time execution is
+made. Future residency isolation must move the execution representation
+and activation storage into an enforced memory domain, or use an
+isolated execution process/hardware backend. Tests cover guarded
+authenticated decryption, rejection of altered tags, invalid policy
+before provider use, disposal, and eager/lazy partition execution.
