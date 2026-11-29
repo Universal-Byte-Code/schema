@@ -83,3 +83,46 @@ direct partitioned source lowering, package wire codec, private
 per-entity table isolation, or TEE guarantee is supplied. Managed
 decoders and streams may retain plaintext copies despite best-effort
 clearing of principal buffers.
+
+## Invocation-scoped selective admission
+
+The trusted host ConfidentialPartitionSupervisor pins the partitioned
+artifact, extension link, directory opening policy and a resolver for
+individual entity opening policies. Issue produces an opaque one-shot
+capability bound to that supervisor instance, one semantic entry UUID,
+and a bounded immutable set of exact (caller UUID, instruction ordinal,
+target UUID) grants. Entry must resolve to a public zero-argument
+declaration. A protected entry requires separate explicit permission.
+
+After authenticating and opening the directory, verify the complete
+catalog identities, original visibility flags, slot bitmap, all signatures
+and the trap-only protected placeholders. Before body opening, resolve
+all grant identities to catalog slots. Every grant target must be
+protected; a protected grant caller must also be selected. Select only
+the protected entry (if any) and the distinct protected grant targets.
+The trusted host resolves their opening policies. Open selected bodies
+in slot order and verify the resulting temporary DirectOnly image.
+Unselected protected bodies stay encrypted. No policy resolution or
+decapsulation is requested for them.
+
+Before execution, validate each grant against an actual local CALL
+instruction in the reconstructed image. Invalid grants fail closed.
+A grant may select a body that is never reached dynamically; this is
+explicit invocation-scoped pre-admission, not reachability-minimal or
+activation-lazy decryption. An invalid instruction ordinal can be
+detected after the selected body has opened; opening authority remains
+separate and mandatory. No grant follows transitively from another.
+
+The existing temporal reference executes one root serially. Its pure
+call gate allows ordinary targets and requires both selected-body
+membership and an exact site grant for protected targets. Denial traps
+before the callee activation is created. Unselected stubs are never
+authorized targets. The capability is atomically consumed on attempt;
+foreign issuers do not consume it. The supervisor returns only status
+and optional scalar result, not the reconstructed image or trace.
+The outer plaintext directory, decoded body byte buffers and temporary
+image are cleared best effort. Decoded managed objects and internal
+runtime copies are not guaranteed erased. No hardware isolation,
+activation-bound loading or release, or mid-run revocation is claimed.
+The prior ValidateEntity operation uses the same selected-image
+verification path with a single selection and no execution.
