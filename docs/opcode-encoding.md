@@ -115,3 +115,38 @@ The historical grammar families are rationalized as follows:
 - `quantum` -> `quantum`
 
 Historical `system`, `syscall`, and `power` concepts are represented as execution-environment capabilities in `registry/capabilities.json`, not as portable opcode families.
+
+## Extension package binding (draft admission contract)
+
+A package manifest declares symbolic bindings, not executable implementation
+or authority. See `registry/extension-package.schema.json` and
+`registry/packages/extended-stack.json`.
+
+The package key is (authority, namespace, version). The selected ISA registry
+is identified by (registryAuthority, registryVersion) and MUST be supplied by
+a trusted admission context, not downloaded or trusted because a manifest
+names it. A catalog admits at most one package per namespace and one owner per
+(depth, group); a package may own several groups. The registry group must
+explicitly bind authority, package and packageVersion and have assigned
+status; each declared opcode must match an assigned registry entry and its
+canonical mnemonic (ordinal case-insensitive). Group names are descriptive,
+not ownership. This initial admission profile rejects draft, reserved, vendor
+and experimental allocations until a separate explicit policy exists.
+
+Within a package, mnemonics (ordinal case-insensitive) and full opcode paths
+are unique. Namespace comparison is ordinal case-sensitive. Identical
+mnemonics in different packages are permitted. A qualified lookup is exact;
+an unqualified lookup is valid only if the visible namespaces yield one
+match. No fallback, allocation, overwrite or implicit import is allowed.
+Reject duplicate JSON properties and incomplete or conflicting manifests.
+Version strings are exact contract identifiers, not compatibility ranges.
+The manifest need not expose every assigned opcode; omitted symbols are not
+admitted by that manifest.
+
+Wire encoding is unchanged. Package and registry metadata are not encoded
+by the recursive escape itself. A portable artifact must eventually bind its
+required package versions to the admitted registry/profile; the present
+manifest is only symbolic admission and is not a portable artifact admission
+contract. Executable implementations, operand contracts, verifier support,
+capability grants and backend admission are independent gates. A manifest
+cannot load arbitrary host code or turn a reserved byte into an instruction.
