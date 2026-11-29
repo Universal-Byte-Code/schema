@@ -531,3 +531,38 @@ authenticate the expected digest out of band.
 This is a bounded in-memory codec. Streaming/range I/O, independent
 per-entity table contexts, direct partitioned source compilation,
 signature distribution and compressed package transport are not added.
+
+## Direct partitioned source compilation
+
+ConfidentialEntityPartitioner.Compile accepts source, semantic authority,
+extension link, directory policy, per-entity policy selector and
+encapsulator. It shares the verified source lowering and original
+visibility checks with the mixed module compiler. It does not produce
+a UBCG envelope, require an intermediate recipient or call any
+decapsulation provider. The trusted source projection remains ephemeral.
+
+For this route the 32-byte source pin is a randomized authoring-origin
+identifier, not an independently reconstructible source hash or
+evidence of a previous mixed artifact:
+
+    SHA256("UBYTEC-DIRECT-PARTITION-ORIGIN-V0" || NUL
+           || random_32_bytes || SHA256(manifest) || link_digest)
+
+The random bytes are freshly generated and not published separately.
+This avoids a public unsalted hash of secret source or bytecode.
+The repartitioning route instead retains the exact previous UBCG pin.
+Both routes share directory/body sealing, check public manifest against
+the verified projection, require distinct authority recipients, and
+enforce the UBCP aggregate size limit. The existing artifact identity
+and wire representation remain unchanged. Fresh builds have fresh
+artifact identities; stable semantic declaration UUIDs do not make
+authorization checkpoints transferable between builds.
+
+The grouped decoder also checks that each reconstructed function's
+canonical instruction extent matches the corresponding original clear
+or hidden body extent, preventing reassignment of body boundaries by
+inconsistent private function table ranges.
+
+Direct compilation still builds a full verified transient module image
+in the trusted compiler. It does not yet provide separate per-entity
+private table contexts, physical memory erasure or native isolation.
