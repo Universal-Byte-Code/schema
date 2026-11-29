@@ -126,3 +126,47 @@ runtime copies are not guaranteed erased. No hardware isolation,
 activation-bound loading or release, or mid-run revocation is claimed.
 The prior ValidateEntity operation uses the same selected-image
 verification path with a single selection and no execution.
+
+## Activation-lazy residence (managed reference)
+
+InvokeLazy is a separate one-shot invocation mode. The existing eager
+selected-image Invoke remains available. Verify and open the directory
+first with no selected bodies. Resolve grant UUIDs to exact slot pairs,
+and retain the immutable instruction ordinal permissions. An unused
+grant need not identify a real instruction: it has no effect unless
+the exact admitted instruction is actually encountered. Unknown
+declaration identities and nonprotected grant targets are rejected.
+No protected body is opened simply because a grant exists.
+
+The serial temporal reference initially builds directory plans, including
+TRAP placeholders for protected slots. A protected public root requires
+explicit entry authorization and opens at root admission. For a CALL,
+preparation checks the exact caller, ordinal and target against the
+immutable grant set and uses only the directory signature for the
+pending continuation. It performs no provider calls. Commit-time frame
+creation acquires a residence for the target. If absent, authenticate
+and decrypt just that body, reconstruct a private one-body verifier
+image with other protected bodies still replaced by TRAP, verify it,
+build the real execution plan and register a distinct loaded-instance
+identity. Require the plan signature and binding types to match the
+directory. Clear the temporary image after registration. A provider
+or verification failure fails the session; no successful outcome or
+fabricated unwind is published.
+
+Each activation holds the identity of its actual resident instance,
+not the directory placeholder. Overlapping activations of the same
+slot share the resident plan and increment its reference count.
+Normal return or abort closes the activation before decrementing
+the count. At zero, unload the inactive identity and remove the
+plan from the residence map. A later activation reopens the entity
+with a fresh loaded-instance identity. No implicit key caching or
+reuse across invocations. On exceptional session failure, drop
+resident plans without claiming normal lifecycle completion.
+The managed reference zeroes principal image buffers and resident
+PUSH immediate arrays on release where available; other managed
+copies, traces, decoder objects and host memory are not guaranteed
+erased. This is not a hardware-enforced confidential execution
+environment. No parallel lazy admission or mid-run revocation is
+supported. A resident entity does not reauthorize every recursive
+activation; a subsequent residence must obtain opening authorization
+again. Only status and optional scalar result leave the supervisor.
