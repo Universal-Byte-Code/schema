@@ -10,7 +10,7 @@ allocate an opcode, section, instruction GUID or host capability.
   (including escape depth, group and operation).
 - Instruction form: ISA identity plus its canonical operand bytes under the
   selected executable wire contract. Equality of forms is not identity of sites.
-- Static occurrence: (ExecutableDigestV1, FunctionIndex, InstructionOffset).
+- Static occurrence: (ExecutableDigestV1 or V2, FunctionIndex, InstructionOffset).
   FunctionIndex is the verified u32 table index; InstructionOffset is the u32
   byte offset relative to that function's first code byte, pointing to the
   first opcode byte, not an operand, extension-group byte, or exclusive end.
@@ -38,6 +38,11 @@ SHA-256 preimage is the concatenation of:
    (u16 kind, u16 flags, u64 payload length, all LE) and exact payload.
 
 Selected kinds: 0x0002, 0x0003, and 0x0010 through 0x0019 inclusive, if present.
+For an executable with extension link bindings (0x001A), use ExecutableDigestV2:
+the same framing but domain ASCII UBYTEC-EXEC-ID-V2 plus zero byte and selected
+kinds 0x0002, 0x0003, and 0x0010 through 0x001A inclusive. V1 remains applicable
+only when 0x001A is absent. The critical table cannot be excluded from identity.
+
 This includes the process entrypoint 0x0017 even though it is noncritical.
 The transitional AST (0x0001) and unknown noncritical sections are excluded;
 unknown critical sections must already have been rejected by verification.

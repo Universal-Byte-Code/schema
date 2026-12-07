@@ -113,6 +113,8 @@
     "1:0x00": { "name": "meta", "status": "reserved", "authority": "Universal-Byte-Code" },
     "1:0x10": {
       "name": "extended-stack",
+      "package": "extended-stack",
+      "packageVersion": "1.0.0",
       "status": "assigned",
       "authority": "Universal-Byte-Code",
       "opcodes": {
