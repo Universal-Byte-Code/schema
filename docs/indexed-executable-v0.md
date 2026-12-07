@@ -23,6 +23,68 @@ The v0 profile establishes these invariants:
 Unsafe memory operations remain unsafe. This verifier establishes structural and
 reference integrity; it does not claim memory safety.
 
+## Virtual evaluation cells and target lowering
+
+The architecture-independent evaluation cell is exactly 64 bits (eight virtual
+bytes). This is the normative unit of the current scalar stack contract, not
+a requirement that a host processor has a 64-bit native word, nor a statement
+that every language type, binding, aggregate or persistent object occupies
+eight physical bytes. Narrow scalar types keep their declared semantic type
+and their existing 64-bit intermediate arithmetic and canonicalization rules.
+A backend MUST NOT truncate an intermediate to its declared storage width
+merely because it selects a narrower physical representation.
+
+The virtual cell width MUST NOT depend on target architecture. Stack indices,
+protected floors, operand order, block/ABI contracts and any observable byte
+offsets refer to the specified virtual representation. In particular, existing
+PUSH16 byte offsets and little-endian interpretation remain independent of
+host word width and endianness. Host raw-memory profiles retain their own
+explicit observable ABI and address-access obligations.
+
+An implementation MAY choose a target-specific physical backing, for example:
+
+| Native word width | Possible backing for a virtual 64-bit cell |
+| --- | --- |
+| 8 bits | 8 native words |
+| 16 bits | 4 native words |
+| 32 bits | 2 native words |
+| 64 bits | 1 native word |
+| Wider/SIMD | a lane or register field; packing subject to equivalence |
+
+These are representation examples, not mandatory storage layouts or claims
+of existing backends. Splitting into words MUST preserve the complete virtual
+bit pattern, carry/borrow, sign and zero extension, comparisons, shift counts,
+division faults and canonicalization. Word order and alignment are backend
+details; canonical wire and observable byte order remain unchanged. A virtual
+cell update that must be atomic under the applicable concurrency/authority
+contract MUST NOT become an observable torn update on a narrower target.
+Private temporaries need not acquire new synchronization merely for being
+multiword. If a target cannot implement the required contract it MUST reject
+the unsupported profile, not silently weaken it.
+
+A target-aware lowering or topological JIT (TJIT) MAY use exact verified
+range/bit-width analysis, type and value-flow information, register allocation,
+and materialization elision to execute an operation using fewer physical
+words or a narrower native instruction. This is permitted only with a proof
+of observational equivalence across all admitted inputs, including overflow,
+traps, stack boundaries, identity/authority, confidentiality, fuel, committed
+effects, causal history and deoptimization/replay when applicable. Guarded
+specialization MUST retain a correct fallback and MUST NOT publish partial
+guest effects on a failed guard. A narrow declared type alone is not such a
+proof. A designation or capability MUST NOT be substituted with raw scalar
+bits or a host pointer.
+
+Storage of arrays, aggregates, persistent data and journals can have separate
+compact representations. Wider future operands (including 128-bit types)
+may be defined as indivisible semantic operands spanning several fixed virtual
+cells; their stack effects, type, conversions, duplication/movement, ABI,
+atomicity and fault semantics require a separate reviewed contract. This
+decision does not admit those types, allocate opcodes, revise existing wire
+layouts, or define new target backends. Cross-target verification must use the
+same portable artifacts and compare exact observable outcomes under equivalent
+profiles. Physical packing and performance are implementation choices, not a
+second portable semantics.
+
 ## PMF sections
 
 An indexed executable image is represented by the following PMF section kinds:
